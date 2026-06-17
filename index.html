@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Good Morning</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0f1e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.4; transform: scale(1); }
+      50%      { opacity: 0.75; transform: scale(1.08); }
+    }
+
+    /* ── Scene ── */
+    .scene {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .glow-ring {
+      position: absolute;
+      width: 900px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(30,120,180,0.22) 0%, transparent 70%);
+      filter: blur(36px);
+      pointer-events: none;
+      opacity: 0;
+      animation:
+        fadeIn    1.2s ease forwards 0.3s,
+        glowPulse 4s   ease-in-out infinite 1.5s;
+    }
+
+    svg.text-mask {
+      display: block;
+      width: clamp(340px, 90vw, 1100px);
+      height: auto;
+      overflow: visible;
+    }
+
+    .row-good {
+      opacity: 0;
+      animation: fadeUp 1s cubic-bezier(0.22,1,0.36,1) forwards 0.6s;
+    }
+    .row-morning {
+      opacity: 0;
+      animation: fadeUp 1s cubic-bezier(0.22,1,0.36,1) forwards 1.05s;
+    }
+
+    .subtitle {
+      font-size: clamp(0.8rem, 2vw, 1.1rem);
+      letter-spacing: 0.45em;
+      text-transform: uppercase;
+      color: rgba(160, 210, 240, 0.55);
+      margin-top: 1.2rem;
+      font-weight: 300;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      opacity: 0;
+      animation: fadeIn 1.4s ease forwards 1.8s;
+    }
+
+    /* ── Play Button Overlay ── */
+    #play-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 25, 0.82);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.6s ease;
+    }
+
+    #play-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .play-circle {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(160, 210, 240, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+      transition: border-color 0.3s, transform 0.3s;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    #play-overlay:hover .play-circle {
+      border-color: rgba(160, 210, 240, 1);
+      transform: scale(1.08);
+    }
+
+    .play-triangle {
+      width: 0;
+      height: 0;
+      border-top: 18px solid transparent;
+      border-bottom: 18px solid transparent;
+      border-left: 30px solid rgba(160, 210, 240, 0.85);
+      margin-left: 6px;
+    }
+
+    .play-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: rgba(160, 210, 240, 0.6);
+      animation: fadeIn 1s ease forwards 0.3s;
+      opacity: 0;
+    }
+
+    /* ── Sound toggle button (bottom right) ── */
+    #sound-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 50;
+      background: rgba(255,255,255,0.07);
+      border: 1.5px solid rgba(160,210,240,0.3);
+      border-radius: 50px;
+      padding: 8px 18px;
+      color: rgba(160,210,240,0.7);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.3s, color 0.3s;
+      backdrop-filter: blur(4px);
+    }
+    #sound-btn:hover {
+      background: rgba(255,255,255,0.13);
+      color: rgba(160,210,240,1);
+    }
+    #sound-btn .icon { font-size: 1rem; }
+
+    /* Scanline atmosphere */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent, transparent 3px,
+        rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ PLAY OVERLAY ══ -->
+<div id="play-overlay">
+  <div class="play-circle">
+    <div class="play-triangle"></div>
+  </div>
+  <p class="play-label">tap to play with sound</p>
+</div>
+
+<!-- ══ SOUND TOGGLE ══ -->
+<button id="sound-btn">
+  <span class="icon" id="sound-icon">🔊</span>
+  <span id="sound-text">SOUND ON</span>
+</button>
+
+<!-- ══ AUDIO ══ -->
+<!--
+  song.mp3 এর জায়গায় আপনার গানের ফাইলের নাম দিন।
+  ফাইলটা HTML এর একই ফোল্ডারে রাখুন।
+  ভিডিওর নিজের সাউন্ড চাইলে নিচের audio ট্যাগটা মুছুন
+  এবং ভিডিও ট্যাগ থেকে muted সরিয়ে দিন।
+-->
+<audio id="bg-audio" loop>
+  <source src="song.mp3" type="audio/mp3"/>
+</audio>
+
+<div class="scene">
+  <div class="glow-ring"></div>
+
+  <!-- ROW 1 : GOOD -->
+  <div class="row-good">
+    <svg class="text-mask" viewBox="0 0 1100 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="oceanGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%"   stop-color="#0077b6"/>
+          <stop offset="50%"  stop-color="#00b4d8"/>
+          <stop offset="100%" stop-color="#0077b6"/>
+        </linearGradient>
+        <clipPath id="clipGood">
+          <text x="50%" y="185" text-anchor="middle"
+            font-family="'Arial Black', Impact, sans-serif"
+            font-size="210" font-weight="900" letter-spacing="-6">GOOD</text>
+        </clipPath>
+      </defs>
+      <g clip-path="url(#clipGood)">
+        <foreignObject x="0" y="0" width="1100" height="220">
+          <video xmlns="http://www.w3.org/1999/xhtml"
+            id="vid1" autoplay muted loop playsinline
+            style="width:100%;height:220px;object-fit:cover;object-position:center top;">
+            <source src="ocean.mp4" type="video/mp4"/>
+          </video>
+        </foreignObject>
+        <rect x="0" y="0" width="1100" height="220" fill="url(#oceanGrad1)" class="fallback"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ROW 2 : MORNING -->
+  <div class="row-morning">
+    <svg class="text-mask" viewBox="0 0 1100 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="oceanGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%"   stop-color="#0077b6"/>
+          <stop offset="50%"  stop-color="#48cae4"/>
+          <stop offset="100%" stop-color="#0077b6"/>
+        </linearGradient>
+        <clipPath id="clipMorning">
+          <text x="50%" y="185" text-anchor="middle"
+            font-family="'Arial Black', Impact, sans-serif"
+            font-size="210" font-weight="900" letter-spacing="-6">MORNING</text>
+        </clipPath>
+      </defs>
+      <g clip-path="url(#clipMorning)">
+        <foreignObject x="0" y="0" width="1100" height="220">
+          <video xmlns="http://www.w3.org/1999/xhtml"
+            id="vid2" autoplay muted loop playsinline
+            style="width:100%;height:220px;object-fit:cover;object-position:center 40%;">
+            <source src="ocean.mp4" type="video/mp4"/>
+          </video>
+        </foreignObject>
+        <rect x="0" y="0" width="1100" height="220" fill="url(#oceanGrad2)" class="fallback"/>
+      </g>
+    </svg>
+  </div>
+
+  <p class="subtitle">have a wonderful day</p>
+</div>
+
+<script>
+  const overlay   = document.getElementById('play-overlay');
+  const audio     = document.getElementById('bg-audio');
+  const soundBtn  = document.getElementById('sound-btn');
+  const soundIcon = document.getElementById('sound-icon');
+  const soundText = document.getElementById('sound-text');
+
+  // Hide fallback rects if video loads
+  document.querySelectorAll('video').forEach(v => {
+    v.closest('g').querySelectorAll('.fallback').forEach(r => r.style.display = 'none');
+    v.addEventListener('error', () => {
+      v.closest('g').querySelectorAll('.fallback').forEach(r => r.style.display = 'block');
+    });
+  });
+
+  // Play overlay click — start everything
+  overlay.addEventListener('click', () => {
+    // Start audio
+    audio.volume = 0.7;
+    audio.play().catch(() => {});
+
+    // Fade out overlay
+    overlay.classList.add('hidden');
+
+    // Show sound toggle button
+    soundBtn.style.display = 'flex';
+  });
+
+  // Sound toggle
+  let muted = false;
+  soundBtn.addEventListener('click', () => {
+    muted = !muted;
+    audio.muted = muted;
+    soundIcon.textContent = muted ? '🔇' : '🔊';
+    soundText.textContent  = muted ? 'SOUND OFF' : 'SOUND ON';
+  });
+</script>
+
+</body>
+</html>
